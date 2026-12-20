@@ -218,4 +218,4 @@ function drawTower(t){
  if(t.kind==='king'&&!t.active){ctx.fillStyle='#f5e7b8';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('НЕ АКТИВНА',t.x,t.y+18)}else if(t.kind==='king'){ctx.fillStyle='#9df5ff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('АКТИВНА',t.x,t.y+18)}
  // health and damage cracks
  ctx.fillStyle='#17202b';ctx.fillRect(t.x-33,t.y-56,66,8);ctx.fillStyle=t.hp/t.max>.5?'#69e77c':t.hp/t.max>.25?'#f2c44e':'#f06a5c';ctx.fillRect(t.x-32,t.y-55,64*Math.max(0,t.hp/t.max),6);
- if(t.hp/t.max<.65){ctx.strokeStyle='#47362d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(t.x-10,t.y-23);ctx.lineTo(t.x-3,t.y-11);ctx.lineTo(t.x-8,t.y-2);ctx.
+ if(t.hp/t.max<.65){ctx.strokeStyle='#47362d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(t.x-10,t.y-23);ctx.lineTo(t.x-3,t.y-11);ctx.lineTo(t.x-8,t.y-2);ctx. 
