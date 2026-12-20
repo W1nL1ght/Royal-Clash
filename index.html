@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17233b"><meta name="description" content="Royal Clash — мобильная фэнтези-стратегия с башнями, войсками и эликсиром.">
+<title>Royal Clash</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--gold:#ffd36b;--panel:#202b46;--line:#586b91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#334e70,#101827 65%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button{font:inherit;color:white;border:1px solid #8b9ec1;border-radius:12px;background:linear-gradient(145deg,#596e9b,#344567);padding:10px;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4}
+.app{max-width:620px;margin:auto;padding:12px;display:grid;gap:11px}.top{display:flex;align-items:center;justify-content:space-between}.brand{font-weight:1000;font-size:24px;letter-spacing:1px}.sub{font-size:11px;color:#b9c7df}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.panel{background:linear-gradient(145deg,#293958,#19243a);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 5px 15px #0004}.stat{text-align:center;font-size:12px;color:#c8d4e9}.stat b{display:block;color:white;font-size:18px}.gold{color:var(--gold)!important}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;font-size:12px;padding:9px 4px}.tabs button.active{background:linear-gradient(145deg,#9a783b,#5b4828);border-color:var(--gold)}
+#arena{width:100%;display:block;border:2px solid #a88a4e;border-radius:14px;background:#427a4d;touch-action:manipulation}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.muted{color:#bdc9dd;font-size:12px}.bar{height:10px;background:#101827;border-radius:20px;overflow:hidden;border:1px solid #647494}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#9d5bff,#e4a9ff);width:50%}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.hand button{padding:8px 2px;min-height:76px;font-size:12px}.hand button.selected{outline:3px solid var(--gold);background:linear-gradient(145deg,#86672f,#57421f)}
+.page{display:none}.page.active{display:grid;gap:10px}.collection{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.unitcard{text-align:center;background:linear-gradient(145deg,#344766,#1c2940);border:1px solid #657b9e;border-radius:12px;padding:10px}.unitcard .emoji{font-size:30px}.unitcard button{width:100%;margin-top:8px;font-size:12px}
+#message{min-height:20px;text-align:center;color:#e8dba9;font-size:12px}.footer{text-align:center;color:#8799b5;font-size:10px;padding:4px}
+@media(min-width:560px){.app{padding:18px}.brand{font-size:28px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top"><div><div class="brand">👑 ROYAL CLASH</div><div class="sub">FANTASY KINGDOM · WEB EDITION</div></div><div class="panel gold">🪙 <b id="gold">150</b></div></header>
+<section class="stats"><div class="panel stat">УРОВЕНЬ<b id="level">1</b></div><div class="panel stat">ПОБЕДЫ<b id="wins">0</b></div><div class="panel stat">КУБКИ<b id="cups">0</b></div></section>
+<nav class="tabs"><button class="active" data-tab="battle">⚔️ Битва</button><button data-tab="cards">🃏 Карты</button><button data-tab="chest">🎁 Сундук</button></nav>
+<section class="page active" id="battle">
+<div class="row"><b>🏰 Королевская долина</b><span id="status" class="muted">Готов к бою</span></div>
+<div class="row"><div class="panel stat" style="flex:1">🔵 Твоя башня <b id="myhp">1200</b></div><div class="panel stat" style="flex:1">🔴 Башня врага <b id="enemyhp">1200</b></div></div>
+<canvas id="arena" width="480" height="650" aria-label="Поле боя Royal Clash"></canvas>
+<div class="row"><b>💧 Эликсир</b><b id="elixir">5 / 10</b></div><div class="bar"><i id="elixirbar"></i></div>
+<div class="hand" id="hand"></div><div id="message">Выбери карту, затем коснись нижней половины арены.</div>
+<div class="row"><button id="start" style="flex:1">⚔️ Начать бой</button><button id="pause" style="flex:1">⏸ Пауза</button></div>
+</section>
+<section class="page" id="cards"><b>🃏 Коллекция войск</b><div class="muted">Улучшения повышают здоровье и урон карт.</div><div class="collection" id="collection"></div></section>
+<section class="page" id="chest"><div class="panel" style="text-align:center;padding:25px"><div id="chesticon" style="font-size:70px">🎁</div><h2>Сундук королевства</h2><p class="muted">Золото и шанс улучшить одну из карт.</p><button id="openchest">Открыть за 50 🪙</button><p id="reward"></p></div></section>
+<div class="panel"><b>📜 Летопись королевства</b><div id="log" class="muted" style="margin-top:5px">Твоё приключение начинается. Удачи на арене!</div></div>
+<div class="footer">Royal Clash · ранняя веб-версия · игра против ботов</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+const cards={
+ knight:{name:'Рыцарь',emoji:'⚔️',cost:3,hp:180,dmg:35,speed:37,range:25,rate:.8},
+ archer:{name:'Лучник',emoji:'🏹',cost:3,hp:90,dmg:25,speed:30,range:115,rate:1},
+ giant:{name:'Гигант',emoji:'🗿',cost:5,hp:430,dmg:65,speed:19,range:28,rate:1.4},
+ goblin:{name:'Гоблины',emoji:'👺',cost:2,hp:65,dmg:19,speed:58,range:18,rate:.6},
+ mage:{name:'Маг',emoji:'🧙',cost:4,hp:125,dmg:49,speed:26,range:105,rate:1.2},
+ dragon:{name:'Дракон',emoji:'🐉',cost:5,hp:280,dmg:55,speed:34,range:100,rate:1.1}
+};
+let gold=150,cups=0,wins=0,level=1,exp=0,levels=Object.fromEntries(Object.keys(cards).map(k=>[k,1]));
+let units=[],towers=[],particles=[],elixir=5,selected=null,running=false,paused=false,ended=true,elapsed=0,last=0,ai=3,raf=0;
+const stat=k=>{let c=cards[k],n=levels[k]-1;return {...c,hp:c.hp*(1+n*.18),dmg:c.dmg*(1+n*.15)}};
+function log(s){$('log').textContent=s}
+function makeTower(team,x,y,king=false){return {team,x,y,king,hp:king?1200:650,max:king?1200:650,cd:0,range:145,dmg:26}}
+function burst(x,y,color,n=9){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=25+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6,max:.6,color,size:2+Math.random()*4})}}
+function deploy(k,x,y,team='player'){let c=stat(k);for(let i=0;i<(k==='goblin'?3:1);i++)units.push({...c,k,team,x:x+(i-1)*15,y:y+(i-1)*13,max:c.hp,cd:Math.random()*.4,phase:Math.random()*6});burst(x,y,team==='player'?'#7ce7ff':'#ff777e',10)}
+function setup(){units=[];particles=[];towers=[makeTower('enemy',120,82),makeTower('enemy',360,82),makeTower('enemy',240,35,true),makeTower('player',120,565),makeTower('player',360,565),makeTower('player',240,615,true)];elixir=5;elapsed=0;ai=3;selected=null;running=true;paused=false;ended=false;last=performance.now();$('status').textContent='Битва идёт';$('pause').textContent='⏸ Пауза';update()}
+function update(){let p=towers.find(t=>t.team==='player'&&t.king),e=towers.find(t=>t.team==='enemy'&&t.king);$('myhp').textContent=Math.max(0,Math.ceil(p.hp));$('enemyhp').textContent=Math.max(0,Math.ceil(e.hp));$('gold').textContent=gold;$('cups').textContent=cups;$('wins').textContent=wins;$('level').textContent=level;$('elixir').textContent=elixir.toFixed(1)+' / 10';$('elixirbar').style.width=elixir*10+'%';document.querySelectorAll('#hand button').forEach(b=>{b.disabled=ended||!running||elixir<cards[b.dataset.k].cost;b.classList.toggle('selected',selected===b.dataset.k)})}
+function finish(){if(ended)return;ended=true;running=false;let p=towers.find(t=>t.team==='player'&&t.king),e=towers.find(t=>t.team==='enemy'&&t.king),win=e.hp<=0||p.hp>e.hp;if(win){wins++;cups+=30;gold+=65;exp+=40;if(exp>=level*100){exp-=level*100;level++;gold+=50}log('🏆 Победа! +65 золота, +30 кубков и +40 опыта.')}else log('💀 Поражение. Измени тактику и попробуй снова.');$('status').textContent=win?'🏆 ПОБЕДА':'💀 ПОРАЖЕНИЕ';$('message').textContent='Битва завершена. Нажми «Начать бой» для новой попытки.';burst(240,320,win?'#ffdc66':'#ff526b',35);update()}
+function step(dt){if(!running||paused||ended)return;elapsed+=dt;elixir=Math.min(10,elixir+dt*.43);ai-=dt;if(ai<=0){let k=Object.keys(cards)[Math.floor(Math.random()*6)];deploy(k,90+Math.random()*300,105+Math.random()*85,'enemy');ai=3+Math.random()*3}
+ for(let u of units){if(u.hp<=0)continue;let targets=[...units.filter(v=>v.team!==u.team&&v.hp>0),...towers.filter(t=>t.team!==u.team&&t.hp>0)];targets.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));let t=targets[0];if(!t)continue;let d=Math.hypot(t.x-u.x,t.y-u.y);u.cd-=dt;if(d<=u.range+15){if(u.cd<=0){t.hp-=u.dmg;u.cd=u.rate;burst(u.x,u.y,'#ffd77a',3)}}else{u.x+=(t.x-u.x)/d*u.speed*dt;u.y+=(t.y-u.y)/d*u.speed*dt;u.phase+=dt*8}}
+ units=units.filter(u=>u.hp>0&&u.y>-10&&u.y<660);
+ for(let t of towers){if(t.hp<=0)continue;t.cd-=dt;let u=units.filter(u=>u.team!==t.team&&Math.hypot(u.x-t.x,u.y-t.y)<t.range).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(u&&t.cd<=0){u.hp-=t.dmg;t.cd=.9;burst(u.x,u.y,'#ffcf73',4)}}
+ for(let q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.life-=dt}particles=particles.filter(q=>q.life>0);
+ let p=towers.find(t=>t.team==='player'&&t.king),e=towers.find(t=>t.team==='enemy'&&t.king);if(p.hp<=0||e.hp<=0||elapsed>=120)finish();update()}
+function draw(){ctx.clearRect(0,0,480,650);let g=ctx.createLinearGradient(0,0,0,650);g.addColorStop(0,'#386d50');g.addColorStop(1,'#315d45');ctx.fillStyle=g;ctx.fillRect(0,0,480,650);
+ for(let y=0;y<650;y+=40)for(let x=0;x<480;x+=40){ctx.fillStyle=(x/40+y/40)%2?'#ffffff09':'#163b2020';ctx.fillRect(x,y,40,40)}
+ // river, bridges, paths
+ let water=ctx.createLinearGradient(0,290,0,355);water.addColorStop(0,'#50c4d7');water.addColorStop(1,'#17658d');ctx.fillStyle=water;ctx.fillRect(0,294,480,62);
+ for(let i=0;i<8;i++){ctx.strokeStyle='#d2fbff55';ctx.beginPath();ctx.moveTo((i*77+performance.now()*.025)%490,305+i*6);ctx.lineTo((i*77+35+performance.now()*.025)%490,305+i*6);ctx.stroke()}
+ for(let x of [95,330]){ctx.fillStyle='#5c4330';ctx.fillRect(x,282,55,86);ctx.fillStyle='#c69a65';ctx.fillRect(x+5,287,45,76);for(let j=0;j<5;j++){ctx.fillStyle='#e8c18b';ctx.fillRect(x+7+j*9,287,5,76)}}
+ for(let x of [120,360]){ctx.fillStyle='#b8a88b';ctx.fillRect(x-13,0,26,650);ctx.fillStyle='#e3d0a9';for(let y=0;y<650;y+=28)ctx.fillRect(x-12,y,24,2)}
+ for(let i=0;i<15;i++){let x=(i*83+21)%480,y=i<8?20:610;ctx.fillStyle='#563d2d';ctx.fillRect(x-3,y,7,17);ctx.fillStyle=i%2?'#1b7542':'#287d49';ctx.beginPath();ctx.arc(x,y-5,13,0,7);ctx.fill();ctx.fillStyle='#55bd68';ctx.beginPath();ctx.arc(x-5,y-10,5,0,7);ctx.fill()}
+ // towers
+ for(let t of towers){ctx.save();ctx.shadowColor='#111827';ctx.shadowBlur=10;ctx.shadowOffsetY=4;ctx.fillStyle='#4b4039';ctx.fillRect(t.x-29,t.y-25,58,52);ctx.fillStyle=t.team==='player'?'#347bc8':'#bd454e';ctx.fillRect(t.x-26,t.y-29,52,48);ctx.fillStyle='#e9d5a9';ctx.fillRect(t.x-18,t.y-23,36,35);ctx.fillStyle='#675047';ctx.fillRect(t.x-8,t.y-5,16,17);ctx.fillStyle='#f0d28a';for(let j=-1;j<=1;j++)ctx.fillRect(t.x+j*16-3,t.y-36,7,11);if(t.king){ctx.fillStyle='#ffdb68';ctx.beginPath();ctx.moveTo(t.x-14,t.y-31);ctx.lineTo(t.x-8,t.y-44);ctx.lineTo(t.x,t.y-35);ctx.lineTo(t.x+8,t.y-44);ctx.lineTo(t.x+14,t.y-31);ctx.fill()}ctx.restore();ctx.fillStyle='#151a24';ctx.fillRect(t.x-30,t.y-45,60,7);ctx.fillStyle='#69e77c';ctx.fillRect(t.x-29,t.y-44,58*Math.max(0,t.hp/t.max),5)}
+ for(let u of units){let bob=Math.sin(u.phase)*2;ctx.fillStyle=u.team==='player'?'#2769bf':'#b33140';ctx.beginPath();ctx.ellipse(u.x,u.y+5,17,19,0,0,7);ctx.fill();ctx.fillStyle='#f0d6ad';ctx.beginPath();ctx.arc(u.x,u.y-7+bob,12,0,7);ctx.fill();ctx.font='23px sans-serif';ctx.textAlign='center';ctx.fillText(u.emoji,u.x,u.y+7+bob);ctx.fillStyle='#171923';ctx.fillRect(u.x-17,u.y-29,34,5);ctx.fillStyle='#6bef73';ctx.fillRect(u.x-17,u.y-29,34*Math.max(0,u.hp/u.max),4)}
+ for(let q of particles){ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,q.size*Math.max(.2,q.life/q.max),0,7);ctx.fill()}ctx.globalAlpha=1;
+ if(paused||ended){ctx.fillStyle='#111323a8';ctx.fillRect(0,0,480,650);ctx.fillStyle='#fff0b4';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText(ended?'ГОТОВ К БИТВЕ':'ПАУЗА',240,320)}}
+function renderHand(){$('hand').innerHTML='';['knight','archer','giant','goblin'].forEach(k=>{let c=cards[k],b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span style="font-size:23px">${c.emoji}</span><br>${c.name}<br>💧${c.cost}`;b.onclick=()=>{selected=k;$('message').textContent='Выбран '+c.name+'. Нажми на нижнюю половину арены.';update()};$('hand').appendChild(b)})}
+function renderCollection(){$('collection').innerHTML='';Object.keys(cards).forEach(k=>{let c=stat(k),cost=levels[k]*55,d=document.createElement('div');d.className='unitcard';d.innerHTML=`<div class="emoji">${c.emoji}</div><b>${c.name}</b><div class="muted">Уровень ${levels[k]}</div><div class="muted">${Math.round(c.hp)} HP · ${Math.round(c.dmg)} урон</div><button data-up="${k}">⬆️ Улучшить · ${cost} 🪙</button>`;$('collection').appendChild(d)});$('collection').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{let k=b.dataset.up,cost=levels[k]*55;if(gold>=cost){gold-=cost;levels[k]++;log(cards[k].name+' улучшен до уровня '+levels[k]+'!');renderCollection();update()}else log('Не хватает золота!')})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='cards')renderCollection()});
+$('start').onclick=()=>{if(ended){setup();$('message').textContent='Выставляй войска и защищай королевство!'}};
+$('pause').onclick=()=>{if(!ended){paused=!paused;$('pause').textContent=paused?'▶ Продолжить':'⏸ Пауза'}};
+$('openchest').onclick=()=>{if(gold<50){$('reward').textContent='Недостаточно золота!';return}gold-=50;let amount=30+Math.floor(Math.random()*81),k=Object.keys(cards)[Math.floor(Math.random()*6)],up=Math.random()<.65;gold+=amount;if(up)levels[k]++;$('chesticon').textContent='✨🎁✨';$('reward').textContent=`🎉 +${amount} золота! `+(up?`${cards[k].emoji} ${cards[k].name} улучшена до уровня ${levels[k]}!`:'');log('Сундук открыт!');update()};
+canvas.addEventListener('pointerdown',e=>{if(ended||paused||!running)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*480/r.width,y=(e.clientY-r.top)*650/r.height;if(y>355&&selected){let c=cards[selected];if(elixir>=c.cost){elixir-=c.cost;deploy(selected,Math.max(25,Math.min(455,x)),Math.min(635,Math.max(365,y)));selected=null;$('message').textContent='Войско отправлено в бой!';update()}}else if(y<=355)$('message').textContent='Войска можно высаживать только на своей половине арены.'});
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();raf=requestAnimationFrame(loop)}
+renderHand();renderCollection();update();draw();last=performance.now();raf=requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
